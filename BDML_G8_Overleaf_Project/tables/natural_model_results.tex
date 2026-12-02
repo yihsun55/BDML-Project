@@ -1,0 +1,22 @@
+\begin{table}[H]
+\centering
+\caption{Natural Growth Rate 模型比較結果}
+\label{tab:natural_model_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+模型 & 類型 & Avg. rolling validation $R^2$ & 2023 test $R^2$ & 2023 RMSE & 2023 MAE \\
+\midrule
+Region-specific Trend（區域特定趨勢模型） & Baseline OLS & 0.8211 & 0.8698 & 0.1703\% & 0.1215\% \\
+Region Fixed-Effect（區域固定效果模型） & Baseline OLS & 0.6963 & 0.5539 & 0.3152\% & 0.2847\% \\
+Random Forest（隨機森林，縣市--年度中位數補值版本） & Tree model & 0.3664 & 0.2110 & 0.4192\% & 0.3371\% \\
+HistGBDT（未補值版本） & Tree model & 0.6887 & 0.4218 & 0.3588\% & 0.3002\% \\
+HistGBDT（縣市--年度中位數補值版本） & Tree model & 0.6684 & 0.4943 & 0.3356\% & 0.2817\% \\
+\bottomrule
+\end{tabular}%
+}
+\begin{tablenotes}
+\small
+\item 註：RMSE 與 MAE 以百分比形式呈現；$R^2$ 保留四位小數。HistGBDT 為 Histogram-based Gradient Boosting Decision Tree。
+\end{tablenotes}
+\end{table}

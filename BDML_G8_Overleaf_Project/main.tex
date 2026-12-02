@@ -1,0 +1,526 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \usepackage{xeCJK}
+  \IfFontExistsTF{Songti TC}
+    {\setCJKmainfont{Songti TC}}
+    {\IfFontExistsTF{Noto Serif CJK TC}
+      {\setCJKmainfont{Noto Serif CJK TC}}
+      {\IfFontExistsTF{Noto Serif CJK SC}
+        {\setCJKmainfont{Noto Serif CJK SC}}
+        {\setCJKmainfont{AR PL UMing TW}}}}
+  \IfFontExistsTF{Songti TC}
+    {\setCJKmonofont{Songti TC}}
+    {\IfFontExistsTF{Noto Serif CJK TC}
+      {\setCJKmonofont{Noto Serif CJK TC}}
+      {\IfFontExistsTF{Noto Serif CJK SC}
+        {\setCJKmonofont{Noto Serif CJK SC}}
+        {\setCJKmonofont{AR PL UMing TW}}}}
+\fi
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{threeparttable}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{ragged2e}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+
+\setstretch{1.45}
+
+\newcommand{\sym}[1]{\ifmmode^{#1}\else\(^{#1}\)\fi}
+\renewcommand{\tablename}{表}
+\renewcommand{\figurename}{圖}
+
+\newcommand{\papertitle}{以機器學習探討台灣人口變動之影響因素}
+\newcommand{\paperauthors}{第八組\quad 111072230 張添恩\quad 112070026 范嘉尹\quad 112070008 陳笖薰}
+\newcommand{\paperdepartment}{國立清華大學科技管理學院學士班\\巨量資料分析與機器學習}
+\newcommand{\paperdate}{This version: June 26, 2026}
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{plain}
+\begin{center}
+\vspace*{1.35in}
+{\Large \papertitle\par}
+\vspace{0.95in}
+{\normalsize \paperauthors\par}
+\vspace{0.45in}
+{\normalsize \paperdepartment\par}
+\vspace{0.45in}
+{\normalsize \paperdate\par}
+\end{center}
+\end{titlepage}
+
+\clearpage
+\setcounter{page}{2}
+
+\section*{生成式 AI 使用聲明}
+本研究於資料分析、程式除錯、結果整理與文字潤飾過程中，曾使用 Google Gemini 與 ChatGPT 作為輔助工具。所有研究設計、資料判讀、模型結果與結果解釋皆經小組成員人工檢查與修正，最終內容由小組成員負最終責任。
+
+\section*{組員分工}
+
+\vspace{1em}
+
+\begin{center}
+\small
+
+\label{tab:team_contribution}
+
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{
+    @{}
+    >{\RaggedRight\arraybackslash}X
+    >{\RaggedRight\arraybackslash}X
+    >{\RaggedRight\arraybackslash}X
+    @{}
+}
+\toprule
+\textbf{張添恩} & \textbf{范嘉尹} & \textbf{陳笖薰} \\
+\midrule
+
+\begin{itemize}[leftmargin=1.2em, itemsep=0.25em, topsep=0.2em, parsep=0pt]
+    \item 建立特徵工程
+    \item Natural GR 模型建構
+    \item Social GR 模型建構
+    \item Feature importance 分析
+    \item SHAP 分析
+\end{itemize}
+&
+\begin{itemize}[leftmargin=1.2em, itemsep=0.25em, topsep=0.2em, parsep=0pt]
+    \item 資料前處理與視覺化
+    \item 研究背景與問題意識
+    \item 利害關係人分析
+    \item 文獻回顧
+    \item PPT 設計與簡報統整
+\end{itemize}
+&
+\begin{itemize}[leftmargin=1.2em, itemsep=0.25em, topsep=0.2em, parsep=0pt]
+    \item 蒐集平台資料
+    \item 社經平台資料整合
+    \item 結論與討論統整分析
+    \item 提出具體可行的政策建議
+\end{itemize}
+\\
+
+\bottomrule
+\end{tabularx}
+\vspace{1em}
+\captionof{table}{小組分工}
+\end{center}
+
+\clearpage
+
+\section{摘要}
+
+隨著人口結構轉變，台灣正面臨少子化、高齡化與人口負成長等挑戰，而人口亦持續向都會區集中，使區域發展差異逐漸擴大。本研究以台灣 368 個鄉鎮市區為分析單位，整合社會經濟資料服務平台（SEGIS）之人口、所得、房價、產業、教育、醫療及社會福利等資料，探討影響人口變動之重要因素。不同於過去研究多聚焦於單一人口指標，本研究將人口變動拆分為自然成長率（Natural Growth Rate）與社會成長率（Social Growth Rate）兩類，分別建立預測模型並比較其預測能力。研究結果顯示，自然成長率具有較高的可預測性，且與所得、教育及醫療資源等因素存在較明顯關聯；相較之下，社會成長率受短期事件與區域遷移行為影響較大，現有資料較難有效解釋其變化。研究結果可作為地方政府進行人口政策規劃、公共資源配置及區域發展策略制定之參考。
+
+\section{研究背景}
+
+近年來，台灣人口結構正面臨重大轉變。隨著少子化與高齡化現象持續加劇，人口自然增加逐漸下降，甚至已進入負成長階段。同時，由於產業發展、就業機會與公共資源配置不均等因素，人口持續向都會區集中，造成部分地區人口流失與區域發展失衡等問題。人口變化不僅影響勞動市場與產業發展，也與教育、醫療、社會福利及都市規劃等公共政策密切相關。
+
+人口變動的形成主要可分為兩個來源。其一為自然變化（Natural Change），即出生人口與死亡人口之差；其二為社會變化（Social Change），即遷入人口與遷出人口之差。自然變化反映人口結構與長期發展趨勢，而社會變化則反映人口遷移與區域吸引力。由於兩者形成機制不同，其影響因素與預測能力亦可能存在差異，因此有必要進一步探討兩種人口變化之間的差異及其影響因素。
+
+\section{研究動機與研究方向}
+
+人口變動能夠反映一個地區的發展狀況與未來潛力。過去研究多著重於人口總量變化、人口遷移現象或人口老化問題，但較少同時探討自然變化與社會變化兩種人口變動機制。實務上，自然變化與社會變化所反映的意義並不相同。自然變化通常與人口結構、教育程度、醫療條件及長期生活環境有關；而社會變化則較容易受到就業機會、住宅市場、交通建設與區域發展等因素影響。
+
+因此，本研究希望透過機器學習方法，比較自然成長率與社會成長率的形成機制與預測能力差異。研究目標包括：（1）分析台灣人口變動之整體趨勢；（2）探討影響自然變化與社會變化的重要因素；（3）建立兩類人口變化之預測模型；以及（4）比較不同模型的預測能力與解釋力，進一步提供政策制定與區域發展規劃之參考。
+
+\section{利害關係人分析}
+
+人口變動議題涉及多方利害關係人。對地方政府而言，人口增減直接影響地方財政、產業發展與公共服務供給，因此需要了解哪些因素會造成區域人口流失，以及如何透過政策提升地方吸引力。對都市規劃單位而言，人口變動趨勢將影響公共設施與基礎建設的配置方向，因此需要掌握未來人口成長或衰退區域的位置與特徵。
+
+企業投資者則可透過人口變動資訊評估區域發展潛力與市場需求變化，以作為投資決策依據。房地產業者則關注人口變動與住宅需求之間的關係，藉此判斷未來住宅市場發展方向與潛在開發區域。對一般民眾而言，人口變動亦反映了不同地區的就業機會、生活機能與居住環境品質，因此可作為居住與就業選擇的重要參考依據。
+
+\section{文獻回顧}
+
+本研究主要參考 Lee（1966）提出之遷移理論（Migration Theory）以及國家發展委員會之人口推估報告。Lee（1966）認為人口遷移受到原居地因素（Origin Factors）、目的地因素（Destination Factors）、遷移障礙（Intervening Obstacles）以及個人因素（Personal Factors）等四類因素影響。該理論指出，當一地區提供較佳的就業機會、教育資源與生活條件時，將形成吸引人口流入的拉力（Pull Factors）；反之，若區域發展停滯、公共資源不足或就業機會缺乏，則可能形成推力（Push Factors），導致人口流出。另一方面，國家發展委員會（2024）指出，台灣已進入人口負成長階段，少子化與高齡化問題持續惡化，且人口向都會區集中之趨勢日益明顯，造成區域發展差異逐漸擴大。該報告反映自然變化已成為影響台灣人口發展的重要因素。
+
+綜合上述文獻可發現，過去研究多聚焦於人口遷移或人口結構變化，較少同時比較自然變化與社會變化之影響因素與預測能力。因此，本研究將自然成長率與社會成長率分別作為研究對象，探討其形成機制與預測表現之差異。
+
+\clearpage
+\section{資料來源與變項設計}
+
+本研究以全台 368 個鄉鎮市區為分析單位，資料期間為 2016 至 2023 年，共 8 年，建立鄉鎮市區--年度層級的 panel data，總樣本數為 2,944 筆。應變數為 Natural Growth Rate 與 Social Growth Rate；自變數則包含所得、消費、房價、產業、教育、醫療與社會福利等區域特徵。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm and 1.5cm,
+    every node/.style={font=\small},
+    data/.style={
+        cylinder,
+        shape border rotate=90,
+        aspect=0.28,
+        draw,
+        align=center,
+        minimum width=3.25cm,
+        minimum height=1.25cm,
+        text width=3.0cm
+    },
+    process/.style={
+        rectangle,
+        rounded corners,
+        draw,
+        align=center,
+        minimum width=3.25cm,
+        minimum height=1.15cm,
+        text width=3.0cm
+    },
+    arrow/.style={
+        -{Latex[length=2.3mm]},
+        thick
+    }
+]
+
+% --- Middle Row (The three horizontally aligned nodes) ---
+\node[process] (format) {
+\textbf{格式統一}\\
+編碼、年度、行政區
+};
+
+\node[process, right=1.5cm of format] (feature) {
+\textbf{特徵工程}\\
+轉換與統整
+};
+
+\node[process, right=1.5cm of feature] (missing) {
+\textbf{缺失值處理}\\
+中位數／補 0
+};
+
+% --- Top Row ---
+\node[data, above=of format] (raw) {
+\textbf{原始資料}\\
+SEGIS 多類資料
+};
+
+\node[process, above=of missing] (merge) {
+\textbf{Panel 整合}\\
+鄉鎮市區--年度
+};
+
+% --- Bottom Row ---
+\node[process, below=of format] (clean) {
+\textbf{資料清理}\\
+移除 metadata
+};
+
+\node[data, below=of missing] (final) {
+\textbf{分析資料集}\\
+2944 筆，70 變數
+};
+
+% --- Arrows ---
+% Column 1: Downward flow
+\draw[arrow] (raw) -- (format);
+\draw[arrow] (format) -- (clean);
+
+% Transition 1: From Clean to Feature (enters bottom)
+\draw[arrow] (clean.east) to[out=0, in=270] (feature.south);
+
+% Transition 2: From Feature to Merge (exits top)
+\draw[arrow] (feature.north) to[out=90, in=180] (merge.west);
+
+% Column 3: Downward flow
+\draw[arrow] (merge) -- (missing);
+\draw[arrow] (missing) -- (final);
+
+\end{tikzpicture}
+\caption{資料前處理與特徵工程流程}
+\label{fig:preprocessing_pipeline}
+\end{figure}
+
+為確保資料品質與分析結果的可靠性，本研究首先進行資料清理與標準化作業。由於原始資料來自不同年度與不同資料集，因此先統一檔案編碼格式（BIG5 與 UTF-8）、年度格式（民國年轉換為西元年）以及行政區名稱格式（例如「臺」統一轉換為「台」），並將所有數值欄位轉換為可分析之數值型態。同時移除說明列、metadata 及非實際觀測值，使欄位數由 166 個縮減至 149 個。
+
+在特徵工程部分，本研究計算年度平均房價（\texttt{housing\_price\_mean}），並對所得與消費資料進行對數轉換（log transformation）以降低偏態分布影響。此外，教育資料進一步轉換為教育程度指標，並整合各級學校之學校數、教師數、學生數與設施數等資訊；產業、醫療及社福資料亦進行統整與轉換，以建立具分析意義之特徵變數。經過特徵工程後，欄位數由 149 個進一步縮減至 70 個。
+
+資料整合階段則建立 368 個鄉鎮市區於 2016 至 2023 年之 panel data，並以 \texttt{COUNTY\_ID}、\texttt{TOWN\_ID} 與 \texttt{Year} 作為主鍵進行資料合併（left join）。最後針對缺失值進行填補，其中房價與消費資料優先以 county-year median 補值，剩餘缺失值則以 global median 處理；而學校數、師生數與設施數等結構型資料之缺失值則以 0 進行填補。
+
+
+\clearpage
+下方所列之資料字典彙整本研究最終納入模型與探索性分析之主要變數區塊。整體變數可分為人口、所得、消費、房價、產業、醫療、社會福利與教育等類別，其中教育相關變數進一步區分為教育水準、國小教育、國中教育、高中教育與高等教育等子區塊，以利後續相關性分析、模型建構與 SHAP 特徵重要性解釋。
+
+\vspace{1em}
+\begin{center}
+\captionsetup{type=table}
+\includegraphics[width=\textwidth]{variable_blocks_1.png}
+\end{center}
+
+\vspace{1em}
+\begin{center}
+\captionsetup{type=table}
+\includegraphics[width=\textwidth]{variable_blocks_2.png}
+\end{center}
+
+\vspace{1em}
+\begin{center}
+\captionsetup{type=table}
+\includegraphics[width=\textwidth]{variable_blocks_3.png}
+\end{center}
+
+\clearpage
+\section{EDA 摘要}
+
+探索性資料分析結果顯示，台灣鄉鎮市區的人口變動在地理分布、時間趨勢與變數關聯上皆呈現明顯差異。首先，從 2016 至 2023 年的地理分布可以看出，Natural Growth Rate 的空間型態較為平滑且連續，表示自然人口變化可能與區域人口結構、家庭組成、所得水準、教育資源及醫療條件等較長期且穩定的因素有關。相較之下，Social Growth Rate 的正負區塊較為破碎，局部差異更明顯，代表人口遷入與遷出可能受到更細緻的地方條件、短期事件或未觀察因素影響，並不完全由穩定的社會經濟條件所決定。此一空間差異也支持本研究將自然成長與社會成長分開建模，因為兩者雖然皆屬於人口變化，但背後形成機制並不相同。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/eda_geographic_distribution.png}
+\caption{2016--2023 年鄉鎮市區 Natural Growth Rate 與 Social Growth Rate 的地理分布}
+\label{fig:eda_geographic_distribution}
+\end{figure}
+
+
+在時間趨勢方面，2016 至 2023 年的人口變化率年度分布顯示，Natural Growth Rate 的分布範圍相對集中，且中位數大致呈現下降趨勢，反映台灣自然人口成長逐漸減弱的現象。相較之下，Social Growth Rate 的年度分布明顯較分散，部分年份出現較大的正向或負向極端值，顯示人口遷移較容易受到區域事件、住宅供給、就業機會、交通建設或短期政策等因素影響。因此，自然人口變化較接近長期結構趨勢，而社會人口變化則呈現較高的不穩定性。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/eda_annual_distribution.png}
+\caption{2016--2023 年鄉鎮市區 Natural Growth Rate 與 Social Growth Rate 的年度分布}
+\label{fig:eda_annual_distribution}
+\end{figure}
+
+進一步觀察 Natural Growth Rate 與 Social Growth Rate 之間的關係，兩者呈現中度正相關，相關係數為 \(r = 0.264\)，且達統計顯著水準（\(p < 0.001\)）。這表示自然人口成長較高的地區，通常也較可能具有較高的人口流入或較低的人口流出。然而，相關係數並不高，代表自然成長與社會成長仍存在明顯差異，不能將兩者視為同一種人口變化現象。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/eda_scatter.png}
+\caption{Natural Growth Rate 與 Social Growth Rate 的相關性散佈圖}
+\label{fig:eda_scatter}
+\end{figure}
+\clearpage
+區塊平均相關矩陣進一步顯示，Natural Growth Rate 與所得及教育相關變數具有較高相關性，其中所得、教育程度、國小與國中教育變數的相關係數約達 0.4 以上；消費與產業變數亦呈現正相關，相關係數約高於 0.2。相較之下，Social Growth Rate 與多數社經變數的相關程度較低，但與房價呈現較明顯的負相關（\(r = -0.41\)），可能反映高房價地區對人口移入形成壓力，或使部分人口轉向其他居住成本較低的地區。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/eda_correlation_heatmap.png}
+\caption{人口變化率與區域特徵之區塊平均相關矩陣}
+\label{fig:eda_correlation_heatmap}
+\end{figure}
+
+綜合而言，EDA 結果顯示台灣鄉鎮市區的人口變化具有明顯的地理區域差異，且自然變化與社會變化呈現不同特徵。Natural Growth Rate 較能反映長期區域條件與人口結構差異，而 Social Growth Rate 則具有較高局部波動，可能受到短期事件與未觀察因素影響。因此，本研究後續分別建立 Natural Growth Rate 與 Social Growth Rate 預測模型，比較兩類人口變化的可預測性與重要影響因素。
+
+
+\clearpage
+\section{分析重點：模型設定、評估與實作結果}
+
+本研究將人口變動拆分為兩個預測目標：Natural Growth Rate 與 Social Growth Rate。兩個目標變數皆以年初總人口作為分母，並以百分比形式表示：
+\begin{align}
+Natural\ Growth\ Rate_{it}
+&= \frac{Births_{it}-Deaths_{it}}{Beginning\ Population_{it}}\times 100\%, \\
+Social\ Growth\ Rate_{it}
+&= \frac{In\text{-}migration_{it}-Out\text{-}migration_{it}}{Beginning\ Population_{it}}\times 100\%.
+\end{align}
+其中，\(i\) 表示鄉鎮市區，\(t\) 表示年度。
+由於兩者形成機制不同，本研究分別建立模型進行預測與比較。模型設計分為兩類。第一類為不使用解釋變數 $X$ 的基準線性模型，用以檢驗鄉鎮市區本身的固定差異與時間趨勢是否具有預測力。第二類為使用特徵變數 $X$ 的樹模型，用以檢驗區域社經特徵能否提升預測能力。
+
+\subsection{模型規格與超參數設定}
+
+\subsubsection{基準線性模型}
+
+基準模型包含 Region Fixed-Effect（區域固定效果模型）與 Region-specific Trend（區域特定趨勢模型）。Region Fixed-Effect 模型設定如下：
+\begin{equation}
+y_{it} = \alpha_i + \epsilon_{it}.
+\end{equation}
+其中，$y_{it}$ 代表鄉鎮市區 $i$ 在年度 $t$ 的 Natural Growth Rate 或 Social Growth Rate，$\alpha_i$ 為鄉鎮市區固定效果，$\epsilon_{it}$ 為誤差項。此模型假設各地區具有穩定的固定差異，但不額外估計地區個別時間趨勢。
+
+Region-specific Trend 模型則進一步加入各鄉鎮市區自己的時間趨勢：
+\begin{equation}
+y_{it} = \alpha_i + \lambda_i t + \epsilon_{it}.
+\end{equation}
+其中，$\lambda_i t$ 代表鄉鎮市區 $i$ 的特定時間趨勢。此模型可捕捉不同地區在人口變化上的長期上升或下降趨勢。
+
+\subsubsection{樹模型設定}
+
+樹模型部分以 $Y \sim X$ 的監督式迴歸形式進行建模，分別使用 Random Forest（隨機森林）與 Histogram-based Gradient Boosting Decision Tree（HistGBDT）。模型所使用之 $X$ 變數已於資料來源與變項設計章節中說明，包含所得、消費、房價、產業、教育、醫療與社會福利等區域特徵。
+
+Random Forest 作為非線性集成模型的基準，用以捕捉多個區域特徵與人口變動之間可能存在的非線性關係；HistGBDT 則透過逐步建立多棵決策樹修正前一輪模型殘差，適合處理特徵數較多且可能存在交互作用的表格型資料。
+
+本研究在樹模型中使用固定超參數設定，以確保 Natural Growth Rate 與 Social Growth Rate 兩個預測任務之間具有一致的比較基準。模型超參數如表 \ref{tab:histgbdt_hyperparameters} 所示。
+
+\begin{table}[htbp]
+\centering
+\caption{樹模型超參數設定}
+\label{tab:histgbdt_hyperparameters}
+\begin{tabular}{llp{8cm}}
+\toprule
+\textbf{超參數} & \textbf{設定值} & \textbf{說明} \\
+\midrule
+\texttt{learning\_rate} & 0.05 & 控制每一棵樹對整體模型的更新幅度。較小的學習率可降低模型過度擬合風險，但通常需要較多迭代次數。 \\
+\texttt{max\_leaf\_nodes} & 15 & 限制每棵樹的最大葉節點數，用以控制單棵樹的複雜度。 \\
+\texttt{min\_samples\_leaf} & 30 & 設定每個葉節點所需的最小樣本數，避免模型針對少數觀測值形成過度細碎的切分。 \\
+\texttt{l2\_regularization} & 1.0 & 加入 L2 正則化以懲罰過大的葉節點權重，提升模型在測試年度上的泛化能力。 \\
+\texttt{max\_iter} & 100 & 設定 boosting 迭代次數，即模型最多建立 100 棵樹。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+上述設定的主要考量是避免在樣本數有限的鄉鎮市區年度資料中產生過度擬合。由於本研究的資料為 2016 至 2023 年、368 個鄉鎮市區所形成的 panel data，若樹模型過於複雜，可能會學到特定年度或特定地區的偶然波動，而非可泛化的人口變動規律。因此，本研究透過限制葉節點數、提高葉節點最小樣本數，並加入 L2 正則化，使模型在捕捉非線性關係的同時保持適度保守。
+
+
+\subsection{模型評估設計}
+
+為避免隨機切分造成時間資訊外洩，本研究採用 rolling validation 進行模型評估。具體而言，分別使用 2016--2019 年資料預測 2020 年、2016--2020 年資料預測 2021 年、2016--2021 年資料預測 2022 年，並將 2023 年作為最終測試集。評估指標包含 $R^2$、RMSE 與 MAE。
+
+此設計使模型評估更接近實際應用情境。若模型能在未來年度維持穩定表現，表示其不只是擬合歷史資料，也具有一定程度的跨年度預測能力。相反地，若 rolling validation 表現尚可，但 2023 年測試集表現明顯下降，則代表模型可能無法穩定泛化至未來年度，或目標變數本身受到未觀察因素與短期衝擊影響。
+
+\subsection{Natural Growth Rate 模型結果}
+
+表 \ref{tab:natural_model_results} 呈現 Natural Growth Rate 的模型比較結果。整體而言，Region-specific Trend（區域特定趨勢模型）表現最佳，2023 年測試集 \(R^2\) 達 0.8698，RMSE 為 0.1703\%，MAE 為 0.1215\%。此結果表示，只要納入鄉鎮市區固定差異與各地區自身的長期時間趨勢，即可有效預測自然人口成長率。
+
+
+\begin{table}[H]
+\centering
+\caption{Natural Growth Rate 模型比較結果}
+\label{tab:natural_model_results}
+\small
+\begin{threeparttable}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+模型 & Avg. rolling validation $R^2$ & 2023 test $R^2$ & 2023 RMSE & 2023 MAE \\
+\midrule
+Region-specific Trend & 0.8211 & 0.8698 & 0.1703\% & 0.1215\% \\
+Region FE & 0.6963 & 0.5539 & 0.3152\% & 0.2847\% \\
+RF & 0.3664 & 0.2110 & 0.4192\% & 0.3371\% \\
+HistGBDT & 0.6887 & 0.4218 & 0.3588\% & 0.3002\% \\
+HistGBDT + Imputation & 0.6684 & 0.4943 & 0.3356\% & 0.2817\% \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item 註：Region FE = Region Fixed-Effect；RF = Random Forest；HistGBDT = Histogram-based Gradient Boosting Decision Tree。HistGBDT 為未補值版本；HistGBDT + Imputation 為縣市--年度中位數補值版本。
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/natural_growth_rate_model_results.png}
+\caption{Natural Growth Rate 模型比較結果}
+\label{fig:natural_growth_rate_model_results}
+\end{figure}
+
+
+圖 \ref{fig:natural_growth_rate_model_results} 顯示，Natural Growth Rate 明顯偏好基準趨勢模型。其中 Region-specific Trend 在 rolling validation 與 2023 test 上皆具有最高表現，代表自然人口成長具有相當穩定的地方差異與時間趨勢。相較之下，樹模型雖然能使用多項區域特徵，但其測試集表現未超越 Region-specific Trend，顯示自然成長率可能主要由長期人口結構與地方延續性所主導。
+
+在樹模型中，HistGBDT（縣市--年度中位數補值版本）為最佳樹模型，2023 test \(R^2 = 0.4943\)，高於 Random Forest 與未補值 HistGBDT。這表示在特徵模型中，補值後的 HistGBDT 較能利用區域特徵進行預測，但其表現仍不及加入地區趨勢的基準模型。
+
+\subsection{Social Growth Rate 模型結果}
+
+表 \ref{tab:social_model_results} 呈現 Social Growth Rate 的模型比較結果。與 Natural Growth Rate 不同，Social Growth Rate 在 2023 年測試集上的整體表現明顯較弱。雖然 rolling validation 中多數模型 \(R^2\) 為正，但在 2023 test 上所有模型 \(R^2\) 皆為負值，顯示模型難以有效泛化至未來年度。
+
+\begin{table}[H]
+\centering
+\caption{Social Growth Rate 模型比較結果}
+\label{tab:social_model_results}
+\small
+\begin{threeparttable}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+模型 & Avg. rolling validation $R^2$ & 2023 test $R^2$ & 2023 RMSE & 2023 MAE \\
+\midrule
+Region-specific Trend & 0.2069 & -1.4694 & 1.6335\% & 1.1512\% \\
+Region FE & 0.3237 & -0.1597 & 1.1194\% & 0.8377\% \\
+RF & 0.0737 & -0.1335 & 1.1067\% & 0.8485\% \\
+HistGBDT & 0.2329 & -0.0320 & 1.0560\% & 0.7919\% \\
+HistGBDT + Imputation & 0.2439 & -0.2208 & 1.1485\% & 0.8483\% \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}
+\small
+\item 註：Region FE = Region Fixed-Effect；RF = Random Forest；HistGBDT = Histogram-based Gradient Boosting Decision Tree。HistGBDT 為未補值版本；HistGBDT + Imputation 為縣市--年度中位數補值版本。
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/social_growth_rate_model_results.png}
+\caption{Social Growth Rate 模型比較結果}
+\label{fig:social_growth_rate_model_results}
+\end{figure}
+
+圖 \ref{fig:social_growth_rate_model_results} 顯示，Social Growth Rate 的 2023 test \(R^2\) 普遍下降，且多數模型出現明顯負值。其中最佳基準模型為 Region Fixed-Effect（區域固定效果模型），2023 test \(R^2 = -0.1597\)；最佳樹模型則為 HistGBDT（未補值版本），2023 test \(R^2 = -0.0320\)，RMSE 為 1.0560\%，MAE 為 0.7919\%。雖然 HistGBDT（未補值版本）是所有 Social Growth Rate 模型中表現最好的模型，但其 \(R^2\) 仍略低於 0，代表模型預測力仍然接近無效，無法被解讀為具有穩定預測能力。
+
+此結果說明，Social Growth Rate 與 Natural Growth Rate 具有不同特性。Natural Growth Rate 較偏好能捕捉地區長期趨勢的基準模型；Social Growth Rate 在本次比較中則由 HistGBDT（未補值版本）取得相對較佳的測試表現，但其 R² 仍低於 0，顯示即使使用非線性模型，仍難以穩定預測社會遷移變化。可能原因在於社會遷移更容易受到短期事件、住宅供給、就業機會、交通建設、地方政策與未觀察因素影響，而這些因素未必能由年度鄉鎮層級的結構型資料完整捕捉。
+
+
+
+\subsection{Natural Growth Rate 的 SHAP 特徵重要性分析}
+
+由於 Social Growth Rate 模型在 2023 test 上的預測能力較弱，若進一步解讀其特徵重要性，可能導致不穩定或不可靠的推論。因此，本研究僅針對預測表現較合理的 Natural Growth Rate 進行 SHAP 特徵重要性分析，以了解模型在預測自然人口成長率時主要依賴哪些特徵類別。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/shap_block_importance.png}
+\caption{Natural Growth Rate 的 SHAP 區塊重要性分析}
+\label{fig:shap_block_importance}
+\end{figure}
+
+圖 \ref{fig:shap_block_importance} 顯示，對 Natural Growth Rate 而言，最重要的特徵類別為產業與國小教育相關變數。其中，Industry 的 total mean absolute SHAP 值最高，表示產業結構與地方經濟條件可能與自然人口成長具有高度關聯。Elementary school 相關變數排名第二，顯示基礎教育資源或學齡人口結構可能反映地方家庭組成與人口延續性。
+
+中度重要的特徵包含 Income、Junior high school、Medical、Consumption 與 Education level。這些變數大致對應所得水準、教育資源、醫療條件與消費能力，與 EDA 中 Natural Growth Rate 和所得、教育、消費、產業等變數呈現正相關的結果相互呼應。整體而言，SHAP 分析支持 Natural Growth Rate 較能由長期區域發展條件與人口結構特徵解釋的觀點。
+
+然而，SHAP 分析僅能說明模型預測時依賴哪些特徵，不能直接推論因果關係。例如，教育資源重要性較高並不代表增加學校數必然造成自然人口成長，而可能是因為教育資源同時反映人口年齡結構、家庭組成與地方發展程度。因此，本研究將 SHAP 結果視為模型解釋與政策討論的輔助依據，而非因果估計結果。
+
+\section{結論與討論}
+
+根據本研究分析，結果顯示人口變動並非單一現象，要將自然增加以及社會遷徙分開來探討。
+
+研究指出，自然人口成長主要受到區域年齡結構、健康條件以及長期地方組成等因素的累積影響，地方延續性強。我們的實證模型證明，只要掌握該區域的產業發達程度、基礎教育資源（如國小、國中教育水準）、所得水準等核心特徵，模型即可相當準確地捕捉其變動水準。此外，若考量區域特定趨勢，模型能夠展現出極高的預測能力。
+
+另一方面，相對於自然成長，社會遷徙往往更直接受到短期事件或外在衝擊的影響，例如就業機會的增減、住宅供給的變化、重大交通建設與地方政策的實施等。儘管過往文獻指出社會遷徙與各項社經公共資源高度相關，但本研究的模型分析結果卻顯示，現有的年度鄉鎮資料與長期特徵變數難以充分捕捉並預測社會遷徙的短期動態變化。
+
+\section{具體行動建議}
+
+針對地方政府與相關單位的施政規劃，本研究基於上述結論，提出以下三項具體可行的行動建議。
+
+\begin{enumerate}
+    \item 制定分軌化的人口政策：政策規劃應區分自然人口變動與社會變動。針對自然人口應著眼於適應性的長期結構調整；而針對社會遷徙，則建議採取如住宅補貼、招商政策等短期資源投入，發揮即時效用。
+
+    \item 公共設施設置與規劃：對於面臨自然人口負成長的區域，地方政府應提早進行併校規劃，或將閒置校園轉型為長照中心，並預先為醫療、長照及其他社福機構保留充足的空間配置。
+
+    \item 強化短期誘因與施政：若特定地區面臨人口持續流失的挑戰，建議將施政預算集中投資於能產生短期顯著衝擊的基礎項目。例如積極釋出新建案與社會住宅供給，或推動重大交通建設，藉此創造吸引人口遷入的正向誘因。
+\end{enumerate}
+
+\section{後續延伸}
+
+針對未來人口流動相關議題之研究，為突破現行資料之限制，建議可從以下方向進行延伸。首先是引入高頻與事件型動態變數，為彌補現有年度靜態資料不足以預測社會遷徙的問題，未來研究可納入具時效性的動態指標。例如：新建案完工戶數、即時就業職缺數量、產業投資規模、重大公共建設進度及地方政策事件等，以更精確地捕捉影響人口流動的關鍵動能。或者另一方面，後續研究可將重心從「趨勢預測」轉向「因果推論」分析。透過針對特定單一的地方政策或重大事件（如：設立大型科技園區、實施加碼生育津貼或特定遷入獎勵等）進行深入探討，精確量化這類短期衝擊對社會遷徙所帶來的實際政策效益。
+
+\begin{thebibliography}{9}
+
+\bibitem{lee1966}
+Lee, E. S. (1966). A theory of migration. \textit{Demography}, 3(1), 47--57.
+
+\bibitem{ndc2024}
+國家發展委員會（2024）。\textit{中華民國人口推估報告}。台北：國家發展委員會。
+
+\bibitem{segis}
+社會經濟資料服務平台（SEGIS）。人口、所得、房價、產業、教育、醫療及社會福利相關資料。
+
+\end{thebibliography}
+
+\end{document}
